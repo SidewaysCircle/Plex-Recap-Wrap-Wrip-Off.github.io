@@ -68,6 +68,7 @@ a{color:var(--amber)}
 .mark{display:none;position:absolute;top:18px;left:5.5cqw;align-items:center;gap:6px;font-weight:800;font-size:max(13px,1.5cqh)}
 .mark svg{width:14px;height:14px}
 .snap .mark{display:flex}
+.snap .slide *,.snap .slide *::before,.snap .slide *::after{box-shadow:none!important}
 .slide>.mark{position:absolute!important;z-index:2}
 .snap .slide,.snap .slide *,.snap .slide *::before,.snap .slide *::after{animation:none!important;transition:none!important}
 .snap .fl{top:var(--sy)!important;transform:rotate(var(--r,0deg))}
@@ -185,8 +186,8 @@ a{color:var(--amber)}
 .day24{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),linear-gradient(90deg,#0b1030 0%,#151a45 17%,#7a4a86 24%,#2a7ccf 40%,#2a7ccf 62%,#d0663a 76%,#3a1f5a 86%,#0b1030 100%)}
 .day24 .ba i{background:#fff;opacity:.55}.day24 .ba i.hi{background:var(--amber);opacity:1}
 .cel{display:block;flex:none;width:18px;height:18px;border-radius:50%;margin-bottom:6px}
-.cel.cs{background:#ffc93c;box-shadow:0 0 0 4px rgba(255,201,60,.3),0 0 14px #ffc93c}
-.cel.cm{background:transparent;box-shadow:5px -3px 0 0 #fbe7b0}
+.cel.cs{background:radial-gradient(circle,#ffc93c 0 50%,rgba(255,201,60,.35) 52% 70%,transparent 72%);width:26px;height:26px;margin-bottom:2px}
+.cel.cm{background:radial-gradient(circle at 72% 30%,transparent 0 47%,#fbe7b0 49%);width:20px;height:20px}
 .bigrec.r2{left:auto;right:-60%;top:58%;animation-direction:reverse}
 .bigrec{position:absolute;left:-55%;top:22%;width:110%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,transparent 0 16%,rgba(0,0,0,.18) 16.5% 17.5%,transparent 18%),repeating-radial-gradient(circle,rgba(0,0,0,.14) 0 1.5px,transparent 1.5px 7px);opacity:.9;animation:spin 60s linear infinite}
 @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(420%)}}
@@ -205,7 +206,7 @@ a{color:var(--amber)}
 .sweep{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:sweep 7s linear infinite}
 .outline{position:absolute;font-family:Anton,Impact,sans-serif;line-height:.85;color:transparent;-webkit-text-stroke:2px currentColor;opacity:.1;white-space:nowrap}
 .star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle ease-in-out infinite}
-.moon{position:absolute;right:40px;top:9cqh;width:80px;height:80px;border-radius:50%;box-shadow:24px 9px 0 0 #fbe7b0;animation:bob 7s ease-in-out infinite;opacity:.9}
+.moon{position:absolute;right:40px;top:9cqh;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 70% 32%,transparent 0 46%,#fbe7b0 48%);animation:bob 7s ease-in-out infinite;opacity:.9}
 .sun{position:absolute;right:-90px;width:260px;height:260px;opacity:.85}
 .sun i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,90,.35) 0 8deg,transparent 8deg 20deg);animation:spin 40s linear infinite}
 .sun b{position:absolute;inset:70px;border-radius:50%;background:#ffc93c}
@@ -753,13 +754,28 @@ const lib=async()=>{if(!window.htmlToImage)throw new Error('The image saver did 
 const PIX='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 let toastT;function toast(t,ms){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>el.hidden=true,ms)}
 const fileName=i=>`plex-wrapped-${S.period.tag}-${String(i+1).padStart(2,'0')}-${slides[i].slug}.png`;
+const isWebKit=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|Android/.test(navigator.userAgent))||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const dataCache=new Map();
+const toData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function inlineImages(el){
+ await Promise.all([...el.querySelectorAll('img')].map(async img=>{
+  if(img.src.startsWith('data:'))return;
+  let list=[img.src];try{list=list.concat(JSON.parse(img.dataset.alt||'[]'))}catch(e){}
+  for(const u of list){
+   try{let d=dataCache.get(u);if(!d){const r=await fetch(u,{mode:'cors',signal:AbortSignal.timeout(15000)});if(!r.ok)continue;const b=await r.blob();if(!b.type.startsWith('image/'))continue;d=await toData(b);dataCache.set(u,d)}
+    img.src=d;try{await img.decode()}catch(e){}return}catch(e){}
+  }}));
+}
 async function snap(i){
  const h=await lib();const el=$('slides').children[i],fr=$('frame');
  el.querySelectorAll('[data-count]').forEach(e=>e.textContent=fmt(+e.dataset.count));
+ await inlineImages(el);
  fr.classList.add('snap');
  try{await document.fonts?.ready;
-  return await h.toBlob(el,{pixelRatio:1290/el.offsetWidth,imagePlaceholder:PIX,backgroundColor:slides[i].solid,style:{opacity:'1',transform:'none'},
-   filter:n=>!(n.classList&&n.classList.contains('act'))})}
+  const opts={pixelRatio:1290/el.offsetWidth,imagePlaceholder:PIX,backgroundColor:slides[i].solid,style:{opacity:'1',transform:'none'},
+   filter:n=>!(n.classList&&n.classList.contains('act'))};
+  if(isWebKit){await h.toBlob(el,opts);await new Promise(r=>setTimeout(r,120))}
+  return await h.toBlob(el,opts)}
  finally{fr.classList.remove('snap')}
 }
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
