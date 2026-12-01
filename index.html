@@ -52,9 +52,11 @@ a{color:var(--amber)}
 .prog i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
 [hidden]{display:none!important}
 /* story: sized to an iPhone 15 Pro Max (430 x 932), everything scales with the card's height */
-.story{position:fixed;inset:0;display:grid;place-items:center;background:#0b0b0b}
-.frame{position:relative;overflow:hidden;background:#000;container-type:size;width:100vw;height:100svh}
-@media(min-width:520px){.frame{width:auto;height:min(calc(100svh - 32px),932px);aspect-ratio:430/932;border-radius:28px;box-shadow:0 0 0 1px #222}}
+.story{position:fixed;inset:0;display:grid;place-items:center;background:#0b0b0b;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.frame{position:relative;overflow:hidden;background:#000;container-type:size;width:100%;height:var(--appH,100%)}
+@media(min-width:520px) and (min-height:600px){.frame{width:auto;height:min(calc(var(--appH,100%) - 32px),932px);aspect-ratio:430/932;max-width:calc(100% - 32px);border-radius:28px;box-shadow:0 0 0 1px #222}}
+.turn{display:none}
+@media(orientation:landscape) and (max-height:500px){.turn{display:grid;place-items:center;text-align:center;position:absolute;inset:0;z-index:20;background:#0b0b0b;color:#f4efe4;font-weight:700;padding:24px}}
 .bars{position:absolute;top:12px;left:14px;right:104px;display:flex;gap:4px;z-index:6}
 .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.4)}
 .bars i.done{background:#fff}
@@ -78,8 +80,8 @@ a{color:var(--amber)}
 .slide>.act{pointer-events:auto}
 .slide p,.slide h1,.slide h2,.slide h3{margin:0}
 .k{font-size:max(15px,1.9cqh);font-weight:700}
-.h{font-size:calc(var(--f,1)*min(6.2cqh,12.5cqw));line-height:1;text-wrap:balance;overflow-wrap:break-word}
-.huge{font-size:calc(var(--f,1)*min(19cqh,40cqw));line-height:.88}
+.h{font-size:calc(var(--f,1)*min(6.2cqh,12.5cqw));line-height:1.06;text-wrap:balance;overflow-wrap:break-word}
+.huge{font-size:calc(var(--f,1)*min(19cqh,40cqw));line-height:1}
 .sub{font-size:max(15px,1.95cqh);line-height:1.35}
 .foot{font-size:max(13px,1.45cqh);line-height:1.35}
 .grow{flex:1;min-height:0}
@@ -90,7 +92,7 @@ a{color:var(--amber)}
 .poster.sq{aspect-ratio:1}
 .poster.round{border-radius:50%;aspect-ratio:1}
 .top1{display:grid;grid-template-columns:calc(var(--f,1)*min(40cqw,18cqh)) minmax(0,1fr);gap:4cqw;align-items:end}
-.top1 h3{font-size:min(4.6cqh,9.5cqw);line-height:1.02;margin-bottom:.6cqh;overflow-wrap:break-word}
+.top1 h3{font-size:min(4.6cqh,9.5cqw);line-height:1.08;margin-bottom:.6cqh;overflow-wrap:break-word}
 .chip{background:var(--chip);border-radius:14px}
 .li{display:grid;grid-template-columns:min-content auto minmax(0,1fr) auto;gap:3cqw;align-items:center;padding:.7cqh 3.5cqw .7cqh 3cqw;border-radius:14px;background:var(--chip);min-height:0}
 .li b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:max(20px,2.8cqh);min-width:1ch}
@@ -284,6 +286,7 @@ a{color:var(--amber)}
 
 <div class="story" id="story" hidden>
  <div class="frame" id="frame">
+  <div class="turn">Turn your phone upright to see your Wrapped.</div>
   <div class="bars" id="bars"></div>
   <button class="x act" id="b-close" aria-label="Close">×</button>
   <button class="x dl act" id="b-save" aria-label="Save this card as an image" title="Save this card as an image"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
@@ -705,7 +708,7 @@ function slidesFor(st,acc){
   add('amber','podium',`<p class="k">Around the server</p><h2 class="disp h">${you?`${st.board.length} people pressed play`:`#${rank} of ${st.board.length} on the server`}</h2><div class="hb">${st.board.slice(0,6).map((b,i)=>`<div ${I(i)} style="--i:${i};${b.id===acc?'outline:3px solid #111;outline-offset:-3px':''}"><span>${i+1}. ${esc(b.name)}</span><em>${fmt(H(b.m))} h</em><i style="--i:${i};width:${(b.m/bm*100).toFixed(1)}%"></i></div>`).join('')}</div><p class="foot">Total hours across films, TV and music.</p>`,{rank:rank||1})}
 
  const sm=[['Hours',`<span class="disp">${fmt(H(st.min))}</span>`],['Viewer type',esc(vPersona)],['Top film',esc(st.movies[0]?.title||'—')],['Top show',esc(st.shows[0]?.title||'—')],[mu.artists[0]?'Top artist':'Top genre',esc(mu.artists[0]?.title||st.genres[0]?.g||'—')],[mu.songs[0]?'Top song':'Biggest binge',esc(mu.songs[0]?.title||(st.binge?st.binge.n+' episodes':'—'))],['Top genre',esc(st.genres[0]?.g||'—')],['Longest streak',st.streak+' days']];
- add('ink','confetti',`<p class="k">${esc(who)} · ${S.period.title}</p><h2 class="disp h">That's a wrap</h2><div class="sum">${sm.map(([k,v],i)=>`<div ${I(i)}><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><div class="row2 act"><button class="btn" data-go="saveall">Save all</button><button class="btn ghost" data-go="replay">Replay</button><button class="btn ghost" data-go="people">Someone else</button></div>`,{slug:'summary'});
+ add('ink','confetti',`<p class="k">${esc(who)} · ${S.period.title}</p><h2 class="disp h">That's a wrap</h2><div class="sum">${sm.map(([k,v],i)=>`<div ${I(i)}${i>=6?' class="opt"':''}><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><div class="row2 act"><button class="btn" data-go="saveall">Save all</button><button class="btn ghost" data-go="replay">Replay</button><button class="btn ghost" data-go="people">Someone else</button></div>`,{slug:'summary'});
  return out;
 }
 const BOXES='.li,.tile,.q,.stat,.hb>div,.sum>div',HEADS='.h,.huge,.top1 h3';
@@ -719,13 +722,18 @@ function overflowing(sl){
  return false}
 function fitSlide(sl){sl.classList.remove('compact');for(let pass=0;pass<2;pass++){let f=1;sl.style.setProperty('--f',f);while(f>.4&&overflowing(sl)){f=+(f-.05).toFixed(2);sl.style.setProperty('--f',f)}if(!overflowing(sl))return;sl.classList.add('compact')}}
 function fitAll(){for(const sl of $('slides').children)fitSlide(sl)}
+function syncH(){const st=$('story'),vv=window.visualViewport;if(!st)return;
+ const avail=Math.min(st.clientHeight||innerHeight,vv?Math.round(vv.height):innerHeight,innerHeight);
+ const pad=(parseFloat(getComputedStyle(st).paddingTop)||0)+(parseFloat(getComputedStyle(st).paddingBottom)||0);
+ document.documentElement.style.setProperty('--appH',Math.max(320,avail-pad)+'px')}
+window.visualViewport?.addEventListener('resize',syncH);addEventListener('resize',syncH);addEventListener('orientationchange',()=>setTimeout(syncH,300));
 let fitT;const fitRO=new ResizeObserver(()=>{clearTimeout(fitT);fitT=setTimeout(fitAll,120)});
 let cur=0,slides=[],curAcc='';
 function play(acc){
  curAcc=acc;slides=slidesFor(stats(acc),acc);
  $('slides').innerHTML=slides.map(s=>`<section class="slide" style="--bgc:${s.bg};--fgc:${s.fg};--chip:${s.chip}">${s.html}</section>`).join('');
  $('bars').innerHTML=slides.map(()=>'<i></i>').join('');
- $('setup').hidden=true;$('story').hidden=false;fitAll();(document.fonts?.ready||Promise.resolve()).then(fitAll);fitRO.observe($('frame'));go(0);
+ $('setup').hidden=true;$('story').hidden=false;syncH();fitAll();(document.fonts?.ready||Promise.resolve()).then(fitAll);fitRO.observe($('frame'));go(0);
 }
 function go(i){
  cur=Math.max(0,Math.min(slides.length-1,i));
